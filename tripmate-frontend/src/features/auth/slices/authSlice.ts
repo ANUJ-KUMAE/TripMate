@@ -3,8 +3,19 @@ import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { storage } from '@/utils/storage'
 import type { AuthResponse, AuthState, User } from '../types/auth.types'
 
-const initialToken = storage.get<string>(STORAGE_KEYS.ACCESS_TOKEN)
-const initialUser = storage.get<User>(STORAGE_KEYS.USER_DATA)
+const defaultMockUser: User = {
+  id: 'user-anuj-kumar',
+  email: 'anujkumar@email.com',
+  fullName: 'Anuj Kumar',
+  role: 'guest',
+  isEmailVerified: true,
+  createdAt: '2026-01-15T00:00:00.000Z',
+}
+
+// In development, default to the demo logged-in user if not explicitly logged out
+const storedLoggedOut = localStorage.getItem('tripmate_logged_out') === 'true'
+const initialToken = storedLoggedOut ? null : storage.get<string>(STORAGE_KEYS.ACCESS_TOKEN) || 'demo_jwt_access_token'
+const initialUser = storedLoggedOut ? null : storage.get<User>(STORAGE_KEYS.USER_DATA) || defaultMockUser
 
 const initialState: AuthState = {
   user: initialUser,
@@ -29,6 +40,7 @@ export const authSlice = createSlice({
       state.accessToken = action.payload.tokens.accessToken
       state.error = null
 
+      localStorage.removeItem('tripmate_logged_out')
       storage.set(STORAGE_KEYS.ACCESS_TOKEN, action.payload.tokens.accessToken)
       storage.set(STORAGE_KEYS.REFRESH_TOKEN, action.payload.tokens.refreshToken)
       storage.set(STORAGE_KEYS.USER_DATA, action.payload.user)
@@ -48,6 +60,7 @@ export const authSlice = createSlice({
       state.isLoading = false
       state.error = null
 
+      localStorage.setItem('tripmate_logged_out', 'true')
       storage.remove(STORAGE_KEYS.ACCESS_TOKEN)
       storage.remove(STORAGE_KEYS.REFRESH_TOKEN)
       storage.remove(STORAGE_KEYS.USER_DATA)

@@ -51,7 +51,10 @@ export function RegisterPage() {
           },
         }),
       )
-      navigate(ROUTES.HOME, { replace: true })
+      navigate(ROUTES.VERIFY_EMAIL, {
+        replace: true,
+        state: { email: data.email },
+      })
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Registration failed'
       setErrorMsg(msg)

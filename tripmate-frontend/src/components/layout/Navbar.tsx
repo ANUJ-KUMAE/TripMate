@@ -14,7 +14,7 @@ export function Navbar() {
 
   const handleLogout = () => {
     dispatch(logout())
-    navigate(ROUTES.HOME)
+    navigate(ROUTES.LOGIN)
   }
 
   const isHost = user?.role === 'host' || user?.role === 'admin'
