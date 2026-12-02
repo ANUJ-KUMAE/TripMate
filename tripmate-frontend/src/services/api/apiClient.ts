@@ -1,6 +1,7 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import axios, { type AxiosError } from 'axios'
 import { ENV } from '@/config/env'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
+import { cookies } from '@/utils/cookies'
 import { storage } from '@/utils/storage'
 import { ApiError } from './apiError'
 import type { ApiErrorResponse } from '@/types/api.types'
@@ -10,20 +11,9 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true,
   timeout: 15000,
 })
-
-// Request interceptor: attach bearer token if available
-apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = storage.get<string>(STORAGE_KEYS.ACCESS_TOKEN)
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    return config
-  },
-  (error: unknown) => Promise.reject(error),
-)
 
 // Response interceptor: standardize error format
 apiClient.interceptors.response.use(
@@ -31,11 +21,15 @@ apiClient.interceptors.response.use(
   (error: AxiosError<ApiErrorResponse>) => {
     if (error.response) {
       const data = error.response.data
-      const message = data?.message || error.message || 'An unexpected error occurred'
+      const rawMessage = data?.message
+      const message = Array.isArray(rawMessage)
+        ? rawMessage.join(', ')
+        : rawMessage || error.message || 'An unexpected error occurred'
       const status = error.response.status
 
       if (status === 401) {
-        // Token expired or invalid: clear session
+        // Token expired or invalid: clear session cookie metadata
+        cookies.remove(STORAGE_KEYS.USER_DATA)
         storage.remove(STORAGE_KEYS.ACCESS_TOKEN)
         storage.remove(STORAGE_KEYS.REFRESH_TOKEN)
         storage.remove(STORAGE_KEYS.USER_DATA)

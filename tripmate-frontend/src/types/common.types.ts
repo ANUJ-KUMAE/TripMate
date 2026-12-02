@@ -1,6 +1,10 @@
-export type ID = string
+export type ID = string | number
 
 export const UserRole = {
+  CUSTOMER: 'customer',
+  PARTNER_RESTAURANT: 'partner_restaurant',
+  PARTNER_HOTEL: 'partner_hotel',
+  PARTNER_HOTEL_RESTAURANT: 'partner_hotel_restaurant',
   GUEST: 'guest',
   HOST: 'host',
   ADMIN: 'admin',

@@ -1,13 +1,46 @@
 import type { UserRole } from '@/types/common.types'
 
 export interface User {
-  id: string
+  id: string | number
+  firstName?: string
+  lastName?: string
   email: string
   fullName: string
+  phone?: string | null
   role: UserRole
+  roles?: UserRole[]
+  status?: string
   avatarUrl?: string
   isEmailVerified: boolean
+  isPhoneVerified?: boolean
   createdAt: string
+}
+
+export interface LoginPayload {
+  email: string
+  password: string
+  rememberMe?: boolean
+}
+
+export interface SignupPayload {
+  firstName?: string
+  lastName?: string
+  fullName?: string
+  email: string
+  phone?: string | null
+  password: string
+  role?: Exclude<UserRole, 'admin'>
+}
+
+export interface RoleOption {
+  id: number
+  code: UserRole
+  name: string
+}
+
+export interface SelectRolePayload {
+  roleCode: UserRole
+  email?: string
 }
 
 export interface AuthTokens {
@@ -26,5 +59,6 @@ export interface AuthState {
   isAuthenticated: boolean
   isLoading: boolean
   error: string | null
+  availableRoles: RoleOption[]
 }
 

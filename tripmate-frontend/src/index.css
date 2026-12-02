@@ -1801,6 +1801,162 @@ img {
 }
 
 /* --------------------------------------------------------------------------
+   Post-Verification Role Selection Popup
+   -------------------------------------------------------------------------- */
+
+.role-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+
+.role-modal-card {
+  width: 100%;
+  max-width: 500px;
+  background: #ffffff;
+  border-radius: 26px;
+  padding: 2rem 2rem 1.85rem;
+  box-shadow: 0 25px 65px -12px rgba(15, 23, 42, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.role-modal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+.role-modal-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.45rem;
+}
+
+.role-modal-subtitle {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #64748b;
+  max-width: 390px;
+  margin: 0 0 1.35rem;
+}
+
+.role-modal-error {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.role-options-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.35rem;
+}
+
+.role-option-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.role-option-card:hover {
+  border-color: #c4b5fd;
+  background: #faf5ff;
+}
+
+.role-option-card.is-selected {
+  border-color: #7c3aed;
+  background: #f5f3ff;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14);
+}
+
+.role-option-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #ede9fe;
+  color: #6d28d9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.role-option-card.is-selected .role-option-icon {
+  background: #7c3aed;
+  color: #ffffff;
+}
+
+.role-option-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.role-option-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.role-option-desc {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: #64748b;
+}
+
+.role-option-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 1.5px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+}
+
+.role-option-check.is-checked {
+  background: #7c3aed;
+  border-color: #7c3aed;
+}
+
+.role-modal-confirm-btn {
+  width: 100%;
+}
+
+/* --------------------------------------------------------------------------
    Responsive Layout (Mobile & Tablet)
    -------------------------------------------------------------------------- */
 
@@ -2345,6 +2501,47 @@ img {
 
 [data-theme='dark'] .verify-back-link:hover {
   color: #ffffff;
+}
+
+[data-theme='dark'] .role-modal-card {
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+[data-theme='dark'] .role-modal-badge {
+  background: rgba(21, 128, 61, 0.2);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #86efac;
+}
+
+[data-theme='dark'] .role-modal-title,
+[data-theme='dark'] .role-option-title {
+  color: #f8fafc;
+}
+
+[data-theme='dark'] .role-modal-subtitle,
+[data-theme='dark'] .role-option-desc {
+  color: #94a3b8;
+}
+
+[data-theme='dark'] .role-option-card {
+  background: #131c31;
+  border-color: #27354f;
+}
+
+[data-theme='dark'] .role-option-card:hover {
+  background: #19243d;
+  border-color: #7c3aed;
+}
+
+[data-theme='dark'] .role-option-card.is-selected {
+  background: rgba(124, 58, 237, 0.18);
+  border-color: #8b5cf6;
+}
+
+[data-theme='dark'] .role-option-icon {
+  background: rgba(124, 58, 237, 0.22);
+  color: #c4b5fd;
 }
 
 /* ==========================================================================

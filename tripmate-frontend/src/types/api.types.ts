@@ -13,8 +13,8 @@ export interface PaginatedResponse<T> {
 }
 
 export interface ApiErrorResponse {
-  success: false
-  message: string
+  success?: false
+  message: string | string[]
   statusCode: number
   errors?: Record<string, string[]>
 }

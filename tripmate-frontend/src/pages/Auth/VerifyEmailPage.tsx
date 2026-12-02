@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES } from '@/constants/routes'
 import { useAppDispatch, useAppSelector } from '@/app/hooks'
 import { setUser } from '@/features/auth/slices/authSlice'
 import { OtpVerificationView } from '@/features/auth/components/OtpVerificationView'
+import { RoleSelectionModal } from '@/features/auth/components/RoleSelectionModal'
 
 function EmailVerifyIllustration() {
   return (
@@ -54,6 +56,7 @@ function EmailVerifyIllustration() {
 
 /** Dedicated email OTP verification page. */
 export function VerifyEmailPage() {
+  const [showRolePopup, setShowRolePopup] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
   const dispatch = useAppDispatch()
@@ -66,23 +69,32 @@ export function VerifyEmailPage() {
     if (user) {
       dispatch(setUser({ ...user, isEmailVerified: true }))
     }
-    navigate(ROUTES.VERIFY_PHONE, {
-      state: { email: targetEmail },
-    })
+    setShowRolePopup(true)
   }
 
   return (
-    <OtpVerificationView
-      illustration={<EmailVerifyIllustration />}
-      title="Verify Your Email"
-      subtitlePrefix="We've sent a 6-digit verification code to"
-      targetValue={targetEmail}
-      subtitleSuffix=". Please enter the code below to verify your email address."
-      submitLabel="Verify Email"
-      backLabel="Back to Sign Up"
-      onBack={() => navigate(ROUTES.REGISTER)}
-      onVerify={handleVerifyEmail}
-    />
+    <>
+      <OtpVerificationView
+        illustration={<EmailVerifyIllustration />}
+        title="Verify Your Email"
+        subtitlePrefix="We've sent a 6-digit verification code to"
+        targetValue={targetEmail}
+        subtitleSuffix=". Please enter the code below to verify your email address."
+        submitLabel="Verify Email"
+        backLabel="Back to Sign Up"
+        onBack={() => navigate(ROUTES.REGISTER)}
+        onVerify={handleVerifyEmail}
+      />
+
+      <RoleSelectionModal
+        isOpen={showRolePopup}
+        email={targetEmail}
+        onComplete={() => {
+          setShowRolePopup(false)
+          navigate(ROUTES.HOME, { replace: true })
+        }}
+      />
+    </>
   )
 }
 

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Compass, User, LogOut, PlusCircle, Menu, X, Briefcase } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { useAppDispatch, useAppSelector } from '@/app/hooks'
-import { logout } from '@/features/auth/slices/authSlice'
+import { logoutUser } from '@/features/auth/slices/authSlice'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 
 export function Navbar() {
@@ -12,8 +12,8 @@ export function Navbar() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
 
-  const handleLogout = () => {
-    dispatch(logout())
+  const handleLogout = async () => {
+    await dispatch(logoutUser())
     navigate(ROUTES.LOGIN)
   }
 

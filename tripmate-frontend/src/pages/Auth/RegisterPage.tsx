@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from 'react-router-dom'
 import { Mail, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
-import { useAppDispatch } from '@/app/hooks'
-import { authSuccess } from '@/features/auth/slices/authSlice'
+import { useAppDispatch, useAppSelector } from '@/app/hooks'
+import { clearAuthError, signupUser } from '@/features/auth/slices/authSlice'
 import { registerSchema, type RegisterFormData } from '@/features/auth/schemas/authSchemas'
 import { TripMateLogo } from '@/components/common/TripMateLogo'
 import { GoogleIcon, AppleIcon } from '@/components/common/SocialIcons'
@@ -13,9 +13,13 @@ import { GoogleIcon, AppleIcon } from '@/components/common/SocialIcons'
 export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const dispatch = useAppDispatch()
+  const { isLoading, error } = useAppSelector((state) => state.auth)
   const navigate = useNavigate()
+
+  useEffect(() => {
+    dispatch(clearAuthError())
+  }, [dispatch])
 
   const {
     register,
@@ -34,30 +38,19 @@ export function RegisterPage() {
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
-      setErrorMsg(null)
-      dispatch(
-        authSuccess({
-          user: {
-            id: 'user-demo-new',
-            email: data.email,
-            fullName: data.fullName,
-            role: 'guest',
-            isEmailVerified: true,
-            createdAt: new Date().toISOString(),
-          },
-          tokens: {
-            accessToken: 'demo_jwt_access_token',
-            refreshToken: 'demo_jwt_refresh_token',
-          },
+      await dispatch(
+        signupUser({
+          fullName: data.fullName,
+          email: data.email,
+          password: data.password,
         }),
-      )
+      ).unwrap()
       navigate(ROUTES.VERIFY_EMAIL, {
         replace: true,
         state: { email: data.email },
       })
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Registration failed'
-      setErrorMsg(msg)
+    } catch {
+      // Error state is handled in authSlice and displayed in the error banner
     }
   }
 
@@ -93,10 +86,10 @@ export function RegisterPage() {
         <p className="auth-card-subtitle">Join TripMate AI and start your travel journey today</p>
       </div>
 
-      {errorMsg && (
+      {error && (
         <div className="auth-error-banner" role="alert">
           <AlertCircle size={16} />
-          <span>{errorMsg}</span>
+          <span>{error}</span>
         </div>
       )}
 
@@ -228,9 +221,9 @@ export function RegisterPage() {
         <button
           type="submit"
           className="auth-btn-primary"
-          disabled={isSubmitting}
+          disabled={isSubmitting || isLoading}
         >
-          {isSubmitting ? 'Creating account...' : 'Sign Up'}
+          {isSubmitting || isLoading ? 'Creating account...' : 'Sign Up'}
         </button>
       </form>
 

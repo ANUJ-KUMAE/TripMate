@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Search, Bell, ChevronDown, LogOut, User as UserIcon, Briefcase } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
 import { useAppDispatch, useAppSelector } from '@/app/hooks'
-import { logout } from '@/features/auth/slices/authSlice'
+import { logoutUser } from '@/features/auth/slices/authSlice'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { useClickOutside } from '@/hooks/useClickOutside'
 
@@ -34,8 +34,8 @@ export function DashboardHeader() {
     }
   }
 
-  const handleLogout = () => {
-    dispatch(logout())
+  const handleLogout = async () => {
+    await dispatch(logoutUser())
     navigate(ROUTES.LOGIN)
   }
 

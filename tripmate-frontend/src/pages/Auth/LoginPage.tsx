@@ -1,23 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { ROUTES } from '@/constants/routes'
-import { useAppDispatch } from '@/app/hooks'
-import { authSuccess } from '@/features/auth/slices/authSlice'
+import { useAppDispatch, useAppSelector } from '@/app/hooks'
+import { clearAuthError, loginUser } from '@/features/auth/slices/authSlice'
 import { loginSchema, type LoginFormData } from '@/features/auth/schemas/authSchemas'
 import { TripMateLogo } from '@/components/common/TripMateLogo'
 import { GoogleIcon, AppleIcon } from '@/components/common/SocialIcons'
 
 export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
   const dispatch = useAppDispatch()
+  const { isLoading, error } = useAppSelector((state) => state.auth)
   const navigate = useNavigate()
   const location = useLocation()
 
   const from = (location.state as { from?: { pathname?: string } })?.from?.pathname || ROUTES.HOME
+
+  useEffect(() => {
+    dispatch(clearAuthError())
+  }, [dispatch])
 
   const {
     register,
@@ -34,27 +38,16 @@ export function LoginPage() {
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      setErrorMsg(null)
-      dispatch(
-        authSuccess({
-          user: {
-            id: 'user-demo-1',
-            email: data.email,
-            fullName: data.email.split('@')[0],
-            role: 'guest',
-            isEmailVerified: true,
-            createdAt: new Date().toISOString(),
-          },
-          tokens: {
-            accessToken: 'demo_jwt_access_token',
-            refreshToken: 'demo_jwt_refresh_token',
-          },
+      await dispatch(
+        loginUser({
+          email: data.email,
+          password: data.password,
+          rememberMe: data.rememberMe,
         }),
-      )
+      ).unwrap()
       navigate(from, { replace: true })
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Invalid email or password'
-      setErrorMsg(msg)
+    } catch {
+      // Error state is handled in authSlice and displayed in the error banner
     }
   }
 
@@ -71,10 +64,10 @@ export function LoginPage() {
         <p className="auth-card-subtitle">Login to your TripMate AI account</p>
       </div>
 
-      {errorMsg && (
+      {error && (
         <div className="auth-error-banner" role="alert">
           <AlertCircle size={16} />
-          <span>{errorMsg}</span>
+          <span>{error}</span>
         </div>
       )}
 
@@ -147,9 +140,9 @@ export function LoginPage() {
         <button
           type="submit"
           className="auth-btn-primary"
-          disabled={isSubmitting}
+          disabled={isSubmitting || isLoading}
         >
-          {isSubmitting ? 'Signing in...' : 'Login'}
+          {isSubmitting || isLoading ? 'Signing in...' : 'Login'}
         </button>
       </form>
 
