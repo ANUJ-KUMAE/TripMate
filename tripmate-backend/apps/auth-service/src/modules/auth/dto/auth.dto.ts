@@ -1,5 +1,5 @@
-import { UserRoleCode } from '../enums/user-role-code.enum.js';
-import { UserStatus } from '../enums/user-status.enum.js';
+import { UserRoleCode } from '../../../enums/user-role-code.enum.js';
+import { UserStatus } from '../../../enums/user-status.enum.js';
 
 /**
  * Request body for `POST /auth/signup` (and `/auth/register`).
@@ -35,6 +35,34 @@ export class SelectableRoleDto {
   name: string;
 }
 
+export class UpdateAuthProfileDto {
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string | null;
+  dateOfBirth?: string | null;
+  gender?: string | null;
+}
+
+export class RefreshTokenDto {
+  refreshToken?: string;
+}
+
+export class VerifyEmailDto {
+  code: string;
+  email?: string;
+}
+
+export class VerifyPhoneDto {
+  phone: string;
+  code: string;
+}
+
+export class ChangePasswordDto {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export class AuthTokensDto {
   accessToken: string;
   refreshToken: string;
@@ -47,6 +75,8 @@ export class AuthUserDto {
   fullName: string;
   email: string;
   phone: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
   role: UserRoleCode;
   roles: UserRoleCode[];
   status: UserStatus;

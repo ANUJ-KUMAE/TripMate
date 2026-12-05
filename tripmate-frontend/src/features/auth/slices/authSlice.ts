@@ -7,34 +7,26 @@ import { storage } from '@/utils/storage'
 import type {
   AuthResponse,
   AuthState,
+  ChangePasswordPayload,
   LoginPayload,
   RoleOption,
   SelectRolePayload,
   SignupPayload,
+  UpdateAuthProfilePayload,
   User,
+  VerifyEmailPayload,
+  VerifyPhonePayload,
 } from '../types/auth.types'
 
 const LOGGED_OUT_COOKIE = 'tripmate_logged_out'
-
-const defaultMockUser: User = {
-  id: 'user-anuj-kumar',
-  email: 'anujkumar@email.com',
-  fullName: 'Anuj Kumar',
-  role: 'guest',
-  isEmailVerified: true,
-  createdAt: '2026-01-15T00:00:00.000Z',
-}
 
 // Clear any legacy localStorage auth tokens from earlier builds
 storage.remove(STORAGE_KEYS.ACCESS_TOKEN)
 storage.remove(STORAGE_KEYS.REFRESH_TOKEN)
 storage.remove('tripmate_logged_out')
 
-// In development, default to the demo logged-in user if not explicitly logged out
 const storedLoggedOut = cookies.get<boolean>(LOGGED_OUT_COOKIE) === true
-const initialUser = storedLoggedOut
-  ? null
-  : cookies.get<User>(STORAGE_KEYS.USER_DATA) || defaultMockUser
+const initialUser = storedLoggedOut ? null : cookies.get<User>(STORAGE_KEYS.USER_DATA)
 
 const initialState: AuthState = {
   user: initialUser,
@@ -128,6 +120,66 @@ export const selectUserRole = createAsyncThunk<
   }
 })
 
+export const fetchCurrentUser = createAsyncThunk<
+  User,
+  void,
+  { rejectValue: string }
+>('auth/fetchCurrentUser', async (_, { rejectWithValue }) => {
+  try {
+    return await authApi.getCurrentUser()
+  } catch (err: unknown) {
+    return rejectWithValue(getAuthErrorMessage(err, 'Failed to fetch user'))
+  }
+})
+
+export const updateAuthProfile = createAsyncThunk<
+  User,
+  UpdateAuthProfilePayload,
+  { rejectValue: string }
+>('auth/updateAuthProfile', async (payload, { rejectWithValue }) => {
+  try {
+    return await authApi.updateProfile(payload)
+  } catch (err: unknown) {
+    return rejectWithValue(getAuthErrorMessage(err, 'Failed to update profile'))
+  }
+})
+
+export const verifyUserEmail = createAsyncThunk<
+  AuthResponse,
+  VerifyEmailPayload,
+  { rejectValue: string }
+>('auth/verifyUserEmail', async (payload, { rejectWithValue }) => {
+  try {
+    return await authApi.verifyEmail(payload)
+  } catch (err: unknown) {
+    return rejectWithValue(getAuthErrorMessage(err, 'Email verification failed'))
+  }
+})
+
+export const verifyUserPhone = createAsyncThunk<
+  User,
+  VerifyPhonePayload,
+  { rejectValue: string }
+>('auth/verifyUserPhone', async (payload, { rejectWithValue }) => {
+  try {
+    return await authApi.verifyPhone(payload)
+  } catch (err: unknown) {
+    return rejectWithValue(getAuthErrorMessage(err, 'Phone verification failed'))
+  }
+})
+
+export const changeUserPassword = createAsyncThunk<
+  { success: boolean },
+  ChangePasswordPayload,
+  { rejectValue: string }
+>('auth/changeUserPassword', async (payload, { rejectWithValue }) => {
+  try {
+    return await authApi.changePassword(payload)
+  } catch (err: unknown) {
+    return rejectWithValue(getAuthErrorMessage(err, 'Failed to change password'))
+  }
+})
+
 export const logoutUser = createAsyncThunk<void, void>(
   'auth/logoutUser',
   async () => {
@@ -202,6 +254,24 @@ export const authSlice = createSlice({
       .addCase(selectUserRole.rejected, (state, action) => {
         state.isLoading = false
         state.error = action.payload ?? 'Failed to save selected role'
+      })
+      .addCase(fetchCurrentUser.fulfilled, (state, action) => {
+        state.user = action.payload
+        state.isAuthenticated = true
+        cookies.set(STORAGE_KEYS.USER_DATA, action.payload)
+      })
+      .addCase(updateAuthProfile.fulfilled, (state, action) => {
+        state.user = action.payload
+        state.error = null
+        cookies.set(STORAGE_KEYS.USER_DATA, action.payload)
+      })
+      .addCase(verifyUserEmail.fulfilled, (state, action) => {
+        applyAuthSuccess(state, action.payload)
+      })
+      .addCase(verifyUserPhone.fulfilled, (state, action) => {
+        state.user = action.payload
+        state.error = null
+        cookies.set(STORAGE_KEYS.USER_DATA, action.payload)
       })
       .addCase(logoutUser.fulfilled, (state) => {
         applyLogout(state)

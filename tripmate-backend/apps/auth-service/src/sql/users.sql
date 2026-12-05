@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS auth_db.users (
   last_name VARCHAR(80) NOT NULL,
   email VARCHAR(255) NOT NULL,
   phone VARCHAR(20),
+  date_of_birth DATE,
+  gender VARCHAR(40),
   password_hash TEXT NOT NULL,
   status public.user_status NOT NULL DEFAULT 'pending',
   email_verified_at TIMESTAMPTZ,

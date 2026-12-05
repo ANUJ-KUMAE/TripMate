@@ -1,4 +1,4 @@
-import { UserRoleCode } from '../enums/user-role-code.enum.js';
+import { UserRoleCode } from '../../../enums/user-role-code.enum.js';
 
 /**
  * Payload for creating a role in `auth_db.user_roles`.

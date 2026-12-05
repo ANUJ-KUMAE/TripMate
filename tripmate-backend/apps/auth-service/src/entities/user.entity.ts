@@ -19,6 +19,12 @@ export class UserEntity {
   /** Optional unique phone number (varchar(20), nullable, unique) */
   phone: string | null;
 
+  /** Optional date of birth (date, nullable) */
+  dateOfBirth: string | null;
+
+  /** Optional gender (varchar(40), nullable) */
+  gender: string | null;
+
   /** Hashed password (text, not null) */
   passwordHash: string;
 

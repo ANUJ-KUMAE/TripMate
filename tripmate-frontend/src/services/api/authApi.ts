@@ -2,11 +2,15 @@ import { API_ENDPOINTS } from '@/constants/apiEndpoints'
 import type { ApiResponse } from '@/types/api.types'
 import type {
   AuthResponse,
+  ChangePasswordPayload,
   LoginPayload,
   RoleOption,
   SelectRolePayload,
   SignupPayload,
+  UpdateAuthProfilePayload,
   User,
+  VerifyEmailPayload,
+  VerifyPhonePayload,
 } from '@/features/auth/types/auth.types'
 import { apiClient } from './apiClient'
 
@@ -54,6 +58,38 @@ export const authApi = {
   async selectRole(payload: SelectRolePayload): Promise<AuthResponse> {
     const response = await apiClient.post<MaybeWrapped<AuthResponse>>(
       API_ENDPOINTS.AUTH.SELECT_ROLE,
+      payload,
+    )
+    return unwrapData(response.data)
+  },
+
+  async updateProfile(payload: UpdateAuthProfilePayload): Promise<User> {
+    const response = await apiClient.patch<MaybeWrapped<User>>(
+      API_ENDPOINTS.AUTH.PROFILE,
+      payload,
+    )
+    return unwrapData(response.data)
+  },
+
+  async verifyEmail(payload: VerifyEmailPayload): Promise<AuthResponse> {
+    const response = await apiClient.post<MaybeWrapped<AuthResponse>>(
+      API_ENDPOINTS.AUTH.VERIFY_EMAIL,
+      payload,
+    )
+    return unwrapData(response.data)
+  },
+
+  async verifyPhone(payload: VerifyPhonePayload): Promise<User> {
+    const response = await apiClient.post<MaybeWrapped<User>>(
+      API_ENDPOINTS.AUTH.VERIFY_PHONE,
+      payload,
+    )
+    return unwrapData(response.data)
+  },
+
+  async changePassword(payload: ChangePasswordPayload): Promise<{ success: boolean }> {
+    const response = await apiClient.post<MaybeWrapped<{ success: boolean }>>(
+      API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
       payload,
     )
     return unwrapData(response.data)

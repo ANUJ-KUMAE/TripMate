@@ -1,16 +1,20 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test, type TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { type Response } from 'express';
-import { vi } from 'vitest';
+import { type Request, type Response } from 'express';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DatabaseService } from '@app/common';
-import { AuthServiceController } from './auth-service.controller.js';
-import { AuthServiceService } from './auth-service.service.js';
-import { UserRoleCode } from './enums/user-role-code.enum.js';
-import { UserStatus } from './enums/user-status.enum.js';
-import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE } from './utils/cookie.util.js';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import { UserRoleCode } from '../../enums/user-role-code.enum.js';
+import { UserStatus } from '../../enums/user-status.enum.js';
+import {
+  ACCESS_TOKEN_COOKIE,
+  REFRESH_TOKEN_COOKIE,
+} from '../../utils/cookie.util.js';
+import { signJwt } from '../../utils/jwt.util.js';
 
-describe('AuthServiceController', () => {
-  let authServiceController: AuthServiceController;
+describe('AuthController', () => {
+  let authController: AuthController;
   const mockDatabaseService = {
     healthCheck: vi.fn().mockResolvedValue({ connected: true }),
     transaction: vi.fn(),
@@ -24,14 +28,11 @@ describe('AuthServiceController', () => {
     }),
   };
 
-  beforeEach(async () => {
-    vi.clearAllMocks();
-    mockDatabaseService.healthCheck.mockResolvedValue({ connected: true });
-
+  beforeAll(async () => {
     const app: TestingModule = await Test.createTestingModule({
-      controllers: [AuthServiceController],
+      controllers: [AuthController],
       providers: [
-        AuthServiceService,
+        AuthService,
         {
           provide: DatabaseService,
           useValue: mockDatabaseService,
@@ -43,18 +44,23 @@ describe('AuthServiceController', () => {
       ],
     }).compile();
 
-    authServiceController = app.get<AuthServiceController>(AuthServiceController);
+    authController = app.get<AuthController>(AuthController);
+  }, 30000);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockDatabaseService.healthCheck.mockResolvedValue({ connected: true });
   });
 
   describe('root', () => {
     it('should return "Hello World!"', () => {
-      expect(authServiceController.getHello()).toBe('Hello World!');
+      expect(authController.getHello()).toBe('Hello World!');
     });
   });
 
   describe('health/db', () => {
     it('should report database health status', async () => {
-      await expect(authServiceController.checkDatabaseHealth()).resolves.toEqual({
+      await expect(authController.checkDatabaseHealth()).resolves.toEqual({
         status: 'ok',
       });
     });
@@ -97,7 +103,7 @@ describe('AuthServiceController', () => {
         clearCookie: clearCookieMock,
       } as unknown as Response;
 
-      const response = await authServiceController.signup(
+      const response = await authController.signup(
         {
           firstName: 'Anuj',
           lastName: 'Kumar',
@@ -129,7 +135,7 @@ describe('AuthServiceController', () => {
         clearCookie: clearCookieMock,
       } as unknown as Response;
 
-      const result = authServiceController.logout(mockRes);
+      const result = authController.logout(mockRes);
       expect(result).toEqual({ success: true });
       expect(clearCookieMock).toHaveBeenCalledWith(
         ACCESS_TOKEN_COOKIE,
@@ -137,6 +143,63 @@ describe('AuthServiceController', () => {
       );
       expect(clearCookieMock).toHaveBeenCalledWith(
         REFRESH_TOKEN_COOKIE,
+        expect.objectContaining({ httpOnly: true, path: '/' }),
+      );
+    });
+
+    it('issues refreshed cookies on /auth/refresh', async () => {
+      const now = new Date();
+      const refreshToken = signJwt(
+        {
+          sub: 1,
+          email: 'anuj@example.com',
+          roles: [UserRoleCode.CUSTOMER],
+          type: 'refresh',
+        },
+        'test-refresh-secret',
+        60 * 60 * 24 * 7,
+      );
+
+      mockDatabaseService.query.mockResolvedValueOnce({
+        rows: [
+          {
+            id: 1,
+            first_name: 'Anuj',
+            last_name: 'Kumar',
+            email: 'anuj@example.com',
+            phone: null,
+            date_of_birth: null,
+            gender: 'Male',
+            password_hash: 'hash',
+            status: UserStatus.ACTIVE,
+            email_verified_at: now,
+            phone_verified_at: null,
+            created_at: now,
+            updated_at: now,
+            roles: [UserRoleCode.CUSTOMER],
+          },
+        ],
+      });
+
+      const cookieMock = vi.fn();
+      const mockReq = {
+        headers: {
+          cookie: `${REFRESH_TOKEN_COOKIE}=${refreshToken}`,
+        },
+      } as unknown as Request;
+      const mockRes = { cookie: cookieMock } as unknown as Response;
+
+      const result = await authController.refresh(undefined, mockReq, mockRes);
+
+      expect(result.user.gender).toBe('Male');
+      expect(cookieMock).toHaveBeenCalledWith(
+        ACCESS_TOKEN_COOKIE,
+        result.tokens.accessToken,
+        expect.objectContaining({ httpOnly: true, path: '/' }),
+      );
+      expect(cookieMock).toHaveBeenCalledWith(
+        REFRESH_TOKEN_COOKIE,
+        result.tokens.refreshToken,
         expect.objectContaining({ httpOnly: true, path: '/' }),
       );
     });

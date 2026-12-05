@@ -7,6 +7,8 @@ export interface User {
   email: string
   fullName: string
   phone?: string | null
+  dateOfBirth?: string | null
+  gender?: string | null
   role: UserRole
   roles?: UserRole[]
   status?: string
@@ -41,6 +43,30 @@ export interface RoleOption {
 export interface SelectRolePayload {
   roleCode: UserRole
   email?: string
+}
+
+export interface UpdateAuthProfilePayload {
+  firstName?: string
+  lastName?: string
+  email?: string
+  phone?: string | null
+  dateOfBirth?: string | null
+  gender?: string | null
+}
+
+export interface VerifyEmailPayload {
+  code: string
+  email?: string
+}
+
+export interface VerifyPhonePayload {
+  phone: string
+  code: string
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string
+  newPassword: string
 }
 
 export interface AuthTokens {

@@ -6,6 +6,7 @@ import { useAppDispatch, useAppSelector } from '@/app/hooks'
 import { logoutUser } from '@/features/auth/slices/authSlice'
 import { ThemeToggle } from '@/components/common/ThemeToggle'
 import { useClickOutside } from '@/hooks/useClickOutside'
+import { getUserInitials } from '@/utils/userDisplay'
 
 export function DashboardHeader() {
   const [dropdownOpen, setDropdownOpen] = useState(false)
@@ -17,13 +18,16 @@ export function DashboardHeader() {
   const { profile } = useAppSelector((state) => state.user)
   const { isAuthenticated, user } = useAppSelector((state) => state.auth)
 
-  const useProfileFallback = !user || user.id === profile?.id
-  const displayName = (useProfileFallback ? profile?.fullName : user?.fullName) || user?.fullName || 'Anuj Kumar'
-  const displayEmail = (useProfileFallback ? profile?.email : user?.email) || user?.email || 'anujkumar@email.com'
-  const displayAvatar =
-    profile?.avatarUrl ||
-    user?.avatarUrl ||
-    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80'
+  const useProfileFallback = Boolean(profile && (!user || user.id === profile.id))
+  const displayName =
+    (useProfileFallback ? profile?.fullName : user?.fullName) ||
+    user?.fullName ||
+    user?.email ||
+    'Account'
+  const displayEmail =
+    (useProfileFallback ? profile?.email : user?.email) || user?.email || ''
+  const displayAvatar = profile?.avatarUrl || user?.avatarUrl || ''
+  const initials = getUserInitials(displayName, displayEmail)
 
   useClickOutside(menuRef, () => setDropdownOpen(false))
 
@@ -78,11 +82,17 @@ export function DashboardHeader() {
               onClick={() => setDropdownOpen(!dropdownOpen)}
               aria-expanded={dropdownOpen}
             >
-              <img
-                src={displayAvatar}
-                alt={displayName}
-                className="dashboard-user-avatar"
-              />
+              {displayAvatar ? (
+                <img
+                  src={displayAvatar}
+                  alt={displayName}
+                  className="dashboard-user-avatar"
+                />
+              ) : (
+                <span className="dashboard-user-avatar dashboard-user-avatar-fallback" aria-hidden="true">
+                  {initials}
+                </span>
+              )}
               <span className="dashboard-user-name desktop-only">{displayName}</span>
               <ChevronDown size={16} className={`chevron-icon ${dropdownOpen ? 'rotate' : ''}`} />
             </button>

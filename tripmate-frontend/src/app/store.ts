@@ -1,4 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit'
+import { authSuccess, logout } from '@/features/auth/slices/authSlice'
+import { configureApiAuth } from '@/services/api/apiClient'
 import { rootReducer } from './rootReducer'
 
 export const store = configureStore({
@@ -11,6 +13,15 @@ export const store = configureStore({
       },
     }),
   devTools: import.meta.env.DEV,
+})
+
+configureApiAuth({
+  onRefreshSuccess: (payload) => {
+    store.dispatch(authSuccess(payload))
+  },
+  onUnauthorized: () => {
+    store.dispatch(logout())
+  },
 })
 
 export type AppDispatch = typeof store.dispatch

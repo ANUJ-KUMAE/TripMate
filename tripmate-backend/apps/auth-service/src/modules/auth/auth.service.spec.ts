@@ -7,13 +7,13 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type DatabaseService } from '@app/common';
-import { AuthServiceService } from './auth-service.service.js';
-import { UserRoleCode } from './enums/user-role-code.enum.js';
-import { UserStatus } from './enums/user-status.enum.js';
-import { verifyJwt, signJwt } from './utils/jwt.util.js';
-import { hashPassword } from './utils/password.util.js';
+import { AuthService } from './auth.service.js';
+import { UserRoleCode } from '../../enums/user-role-code.enum.js';
+import { UserStatus } from '../../enums/user-status.enum.js';
+import { verifyJwt, signJwt } from '../../utils/jwt.util.js';
+import { hashPassword } from '../../utils/password.util.js';
 
-describe('AuthServiceService', () => {
+describe('AuthService', () => {
   const mockDatabaseService = {
     healthCheck: vi.fn(),
     transaction: vi.fn(),
@@ -28,11 +28,11 @@ describe('AuthServiceService', () => {
     }),
   };
 
-  let service: AuthServiceService;
+  let service: AuthService;
 
   beforeEach(() => {
     vi.clearAllMocks();
-    service = new AuthServiceService(
+    service = new AuthService(
       mockDatabaseService as unknown as DatabaseService,
       mockConfigService as unknown as ConfigService,
     );
@@ -265,18 +265,8 @@ describe('AuthServiceService', () => {
     expect(result.tokens.accessToken).toBeTruthy();
   });
 
-  it('resolves current user from HttpOnly access token cookie', async () => {
+  it('resolves current user by userId', async () => {
     const now = new Date();
-    const token = signJwt(
-      {
-        sub: 1,
-        email: 'anuj@example.com',
-        roles: [UserRoleCode.CUSTOMER],
-        type: 'access',
-      },
-      'unit-test-access-secret',
-      900,
-    );
 
     mockDatabaseService.query.mockResolvedValue({
       rows: [
@@ -297,12 +287,159 @@ describe('AuthServiceService', () => {
       ],
     });
 
-    const user = await service.getCurrentUser(
-      undefined,
-      `tripmate_access_token=${encodeURIComponent(token)}`,
-    );
+    const user = await service.getCurrentUser(1);
     expect(user.id).toBe(1);
     expect(user.email).toBe('anuj@example.com');
+  });
+
+  it('verifies phone number and updates user', async () => {
+    const now = new Date();
+
+    mockDatabaseService.query
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 1,
+            first_name: 'Anuj',
+            last_name: 'Kumar',
+            email: 'anuj@example.com',
+            phone: '+919876543210',
+            password_hash: 'hash',
+            status: UserStatus.ACTIVE,
+            email_verified_at: now,
+            phone_verified_at: now,
+            created_at: now,
+            updated_at: now,
+            roles: '{customer}',
+          },
+        ],
+      });
+
+    const user = await service.verifyPhone(1, {
+      phone: '+919876543210',
+      code: '123456',
+    });
+
+    expect(user.phone).toBe('+919876543210');
+    expect(user.isPhoneVerified).toBe(true);
+    expect(user.role).toBe(UserRoleCode.CUSTOMER);
+  });
+
+  it('updates personal profile including dateOfBirth and gender', async () => {
+    const now = new Date();
+    mockDatabaseService.query
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 1,
+            first_name: 'Anuj',
+            last_name: 'Kumar',
+            email: 'anuj@example.com',
+            phone: null,
+            date_of_birth: null,
+            gender: null,
+            password_hash: 'hash',
+            status: UserStatus.ACTIVE,
+            email_verified_at: now,
+            phone_verified_at: null,
+            created_at: now,
+            updated_at: now,
+            roles: [UserRoleCode.CUSTOMER],
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 1,
+            first_name: 'Anuj',
+            last_name: 'Kumar',
+            email: 'anuj@example.com',
+            phone: null,
+            date_of_birth: '1999-05-14',
+            gender: 'Male',
+            password_hash: 'hash',
+            status: UserStatus.ACTIVE,
+            email_verified_at: now,
+            phone_verified_at: null,
+            created_at: now,
+            updated_at: now,
+            roles: [UserRoleCode.CUSTOMER],
+          },
+        ],
+      });
+
+    const updated = await service.updateProfile(1, {
+      dateOfBirth: '1999-05-14',
+      gender: 'Male',
+    });
+
+    expect(updated.dateOfBirth).toBe('1999-05-14');
+    expect(updated.gender).toBe('Male');
+    expect(mockDatabaseService.query).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining('date_of_birth = $5::date'),
+      ['Anuj', 'Kumar', 'anuj@example.com', null, '1999-05-14', 'Male', false, false, 1],
+    );
+  });
+
+  it('refreshes tokens from a valid refresh cookie', async () => {
+    const now = new Date();
+    const refreshToken = signJwt(
+      { sub: 1, email: 'anuj@example.com', roles: [UserRoleCode.CUSTOMER], type: 'refresh' },
+      'unit-test-refresh-secret',
+      60 * 60 * 24 * 7,
+    );
+
+    mockDatabaseService.query.mockResolvedValueOnce({
+      rows: [
+        {
+          id: 1,
+          first_name: 'Anuj',
+          last_name: 'Kumar',
+          email: 'anuj@example.com',
+          phone: null,
+          date_of_birth: null,
+          gender: 'Male',
+          password_hash: 'hash',
+          status: UserStatus.ACTIVE,
+          email_verified_at: now,
+          phone_verified_at: null,
+          created_at: now,
+          updated_at: now,
+          roles: [UserRoleCode.CUSTOMER],
+        },
+      ],
+    });
+
+    const refreshed = await service.refreshTokens(
+      undefined,
+      `tripmate_refresh_token=${refreshToken}`,
+    );
+
+    expect(refreshed.user.gender).toBe('Male');
+    expect(refreshed.tokens.accessToken).toBeTruthy();
+    expect(refreshed.tokens.refreshToken).toBeTruthy();
+  });
+
+  it('defaults access token TTL to 1 hour (3600s)', () => {
+    expect(service.getTokenTtls(false).accessTtl).toBe(3600);
+  });
+
+  it('changes password when current password matches', async () => {
+    const oldHash = await hashPassword('oldPass123');
+    mockDatabaseService.query
+      .mockResolvedValueOnce({ rows: [{ password_hash: oldHash }] })
+      .mockResolvedValueOnce({ rows: [] });
+
+    const res = await service.changePassword(1, {
+      currentPassword: 'oldPass123',
+      newPassword: 'newPass456',
+    });
+
+    expect(res).toEqual({ success: true });
   });
 });
 

@@ -1,4 +1,4 @@
-import { UserStatus } from '../enums/user-status.enum.js';
+import { UserStatus } from '../../../enums/user-status.enum.js';
 
 /**
  * Payload for creating a new record in `auth_db.users`.
@@ -19,6 +19,8 @@ export class UpdateUserDto {
   firstName?: string;
   lastName?: string;
   phone?: string | null;
+  dateOfBirth?: string | null;
+  gender?: string | null;
   status?: UserStatus;
   emailVerifiedAt?: Date | null;
   phoneVerifiedAt?: Date | null;
@@ -33,6 +35,8 @@ export class UserResponseDto {
   lastName: string;
   email: string;
   phone: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
   status: UserStatus;
   emailVerifiedAt: Date | null;
   phoneVerifiedAt: Date | null;
